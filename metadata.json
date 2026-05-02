@@ -1,0 +1,9 @@
+{
+  "name": "WITH YOU - Personal Safety App",
+  "description": "A comprehensive personal safety ecosystem featuring emergency SOS, AI-powered guidance, real-time location tracking, and multi-layered encryption.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ]
+}

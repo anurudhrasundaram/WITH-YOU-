@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Users ---
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'phoneNumber', 'language', 'isStealthMode', 'decoyPin'])
+      );
+
+      function isValidUser(data) {
+        return data.uid == request.auth.uid &&
+               data.email is string &&
+               data.keys().hasAll(['uid', 'email']);
+      }
+
+      // --- Emergency Contacts ---
+      match /emergencyContacts/{contactId} {
+        allow list, get: if isOwner(userId);
+        allow write: if isOwner(userId) && isValidContact(request.resource.data);
+        
+        function isValidContact(data) {
+          return data.userId == userId &&
+                 data.name is string && data.name.size() > 0 &&
+                 data.phone is string && data.phone.size() > 0;
+        }
+      }
+
+      // --- Activity Logs ---
+      match /activityLogs/{logId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidLog(request.resource.data);
+        // Logs are typically immutable or very restricted updates
+        allow update: if false; 
+        allow delete: if isOwner(userId);
+
+        function isValidLog(data) {
+          return data.userId == userId &&
+                 data.activityType in ['cab', 'walk', 'medicine', 'period'] &&
+                 data.timestamp is string;
+        }
+      }
+    }
+
+    // --- Global Alerts ---
+    match /alerts/{alertId} {
+      // Everyone signed in can see alerts
+      allow list, get: if isSignedIn();
+      // Only users can create their own SOS alerts, but admins/community can create others
+      allow create: if isSignedIn() && isValidAlert(request.resource.data);
+      allow update: if isSignedIn() && (
+        // Only owner or admin can resolve their alert
+        request.auth.uid == resource.data.userId || isAdmin()
+      );
+
+      function isValidAlert(data) {
+        return data.userId == request.auth.uid &&
+               data.type in ['SOS', 'community', 'geofence'] &&
+               data.timestamp is string;
+      }
+    }
+
+    function isAdmin() {
+      // In a real app, you would check a roles collection or custom claims
+      return false; 
+    }
+  }
+}

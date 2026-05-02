@@ -1,0 +1,76 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user profile and safety settings",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "authRole": { "type": "string", "enum": ["user", "guardian", "admin"] },
+        "language": { "type": "string", "enum": ["en", "ta"] },
+        "isStealthMode": { "type": "boolean" },
+        "decoyPin": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "EmergencyContact": {
+      "title": "Emergency Contact",
+      "description": "Contacts to be notified in case of emergency",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "relation": { "type": "string" }
+      },
+      "required": ["userId", "name", "phone"]
+    },
+    "SafetyAlert": {
+      "title": "Safety Alert",
+      "description": "Community reported alerts or emergency triggers",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["SOS", "community", "geofence"] },
+        "location": { "type": "object", "properties": { "lat": { "type": "number" }, "lng": { "type": "number" } } },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "resolved"] }
+      },
+      "required": ["userId", "type", "timestamp"]
+    },
+    "ActivityLog": {
+      "title": "Activity Log",
+      "description": "Logs for cab monitor, safe walks, etc.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "activityType": { "type": "string", "enum": ["cab", "walk", "medicine", "period"] },
+        "data": { "type": "object" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "activityType", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "Root collection for user profiles"
+    },
+    "/users/{uid}/emergencyContacts/{contactId}": {
+      "schema": "EmergencyContact",
+      "description": "User specific emergency contacts"
+    },
+    "/users/{uid}/activityLogs/{logId}": {
+      "schema": "ActivityLog",
+      "description": "User specific activity logs"
+    },
+    "/alerts/{alertId}": {
+      "schema": "SafetyAlert",
+      "description": "Global or regional safety alerts"
+    }
+  }
+}
